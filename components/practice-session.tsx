@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, CircleCheck, CircleX, Clock3, RotateCcw, Sparkles, Target } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { submitAnswer } from '@/app/actions/practice'
@@ -14,6 +14,10 @@ export function PracticeSession({ questions, topics, initialTopic, focusQuestion
   const router = useRouter()
   const [topic, setTopic] = useState(initialTopic)
   const [level, setLevel] = useState('All levels')
+  const [mode, setMode] = useState<'practice' | 'mock'>('practice')
+  const [durationMinutes, setDurationMinutes] = useState(5)
+  const [secondsRemaining, setSecondsRemaining] = useState(0)
+  const [timeExpired, setTimeExpired] = useState(false)
   const [queue, setQueue] = useState<Question[]>([])
   const [currentIndex, setCurrentIndex] = useState(0)
   const [selected, setSelected] = useState<string | null>(null)
@@ -23,23 +27,52 @@ export function PracticeSession({ questions, topics, initialTopic, focusQuestion
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
   const startedAt = useRef(0)
+  const deadlineAt = useRef(0)
   const current = queue[currentIndex]
+
+  useEffect(() => {
+    if (mode !== 'mock' || queue.length === 0 || complete) return
+    const intervalId = window.setInterval(() => {
+      setSecondsRemaining(Math.max(0, Math.ceil((deadlineAt.current - Date.now()) / 1000)))
+    }, 1000)
+    return () => window.clearInterval(intervalId)
+  }, [mode, queue.length, complete])
+
+  useEffect(() => {
+    if (mode === 'mock' && queue.length > 0 && secondsRemaining === 0 && !complete && !isSubmitting) {
+      setTimeExpired(true)
+      setComplete(true)
+    }
+  }, [mode, queue.length, secondsRemaining, complete, isSubmitting])
 
   function beginSession() {
     const available = questions.filter((question) => (focusQuestionId ? question.id === focusQuestionId : topic === 'All topics' || question.technology === topic) && (level === 'All levels' || question.level === level))
-    const shuffled = [...available].sort(() => Math.random() - 0.5).slice(0, Math.min(focusQuestionId ? 1 : 10, available.length))
+    const shuffled = [...available]
+    for (let index = shuffled.length - 1; index > 0; index -= 1) {
+      const swapIndex = Math.floor(Math.random() * (index + 1))
+      ;[shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]]
+    }
+    shuffled.splice(Math.min(focusQuestionId ? 1 : 10, shuffled.length))
     setQueue(shuffled)
     setCurrentIndex(0)
     setSelected(null)
     setGrade(null)
     setSessionResults([])
     setComplete(false)
+    setTimeExpired(false)
     setError('')
+    setSecondsRemaining(mode === 'mock' ? durationMinutes * 60 : 0)
+    deadlineAt.current = mode === 'mock' ? Date.now() + durationMinutes * 60 * 1000 : 0
     startedAt.current = performance.now()
   }
 
   async function checkAnswer() {
     if (!current || !selected || isSubmitting) return
+    if (mode === 'mock' && (secondsRemaining <= 0 || Date.now() >= deadlineAt.current)) {
+      setTimeExpired(true)
+      setComplete(true)
+      return
+    }
     setIsSubmitting(true)
     setError('')
     try {
@@ -66,8 +99,10 @@ export function PracticeSession({ questions, topics, initialTopic, focusQuestion
   }
 
   if (complete) {
-    const score = sessionResults.length ? Math.round((sessionResults.filter(Boolean).length / sessionResults.length) * 100) : 0
-    return <section className="page-content practice-page"><button className="back-link" onClick={onExit}><ArrowLeft size={15} /> Scorecard</button><div className="session-finish"><span className="finish-icon"><CircleCheck size={25} /></span><span className="eyebrow">SET COMPLETE</span><h1>That&apos;s a solid rep.</h1><p>You answered {sessionResults.length} {sessionResults.length === 1 ? 'question' : 'questions'} and scored {score}%.</p><div className="finish-score"><span>{score}<small>%</small></span><span className="finish-divider" /><span><strong>{sessionResults.filter(Boolean).length} / {sessionResults.length}</strong><small>correct answers</small></span></div><div className="finish-actions"><button className="button button-primary" onClick={beginSession}><RotateCcw size={16} /> Another set</button><button className="button button-secondary" onClick={onExit}>View my scorecard <ArrowRight size={15} /></button></div></div></section>
+    const correctCount = sessionResults.filter(Boolean).length
+    const score = sessionResults.length ? Math.round((correctCount / sessionResults.length) * 100) : 0
+    const elapsedSeconds = mode === 'mock' ? durationMinutes * 60 - secondsRemaining : 0
+    return <section className="page-content practice-page"><button className="back-link" onClick={onExit}><ArrowLeft size={15} /> Scorecard</button><div className="session-finish"><span className="finish-icon"><CircleCheck size={25} /></span><span className="eyebrow">{mode === 'mock' ? timeExpired ? 'CLOCK RAN OUT' : 'MOCK INTERVIEW COMPLETE' : 'SET COMPLETE'}</span><h1>{mode === 'mock' ? timeExpired ? 'Time is up.' : 'Interview complete.' : 'That’s a solid rep.'}</h1><p>{mode === 'mock' ? `You submitted ${sessionResults.length} ${sessionResults.length === 1 ? 'answer' : 'answers'} in ${formatClock(elapsedSeconds)}.` : `You answered ${sessionResults.length} ${sessionResults.length === 1 ? 'question' : 'questions'}.`}</p><div className="finish-score"><span>{score}<small>%</small></span><span className="finish-divider" /><span><strong>{correctCount} / {sessionResults.length}</strong><small>correct answers</small></span></div><div className="finish-actions"><button className="button button-primary" onClick={beginSession}><RotateCcw size={16} /> {mode === 'mock' ? 'Run it again' : 'Another set'}</button><button className="button button-secondary" onClick={onExit}>View my scorecard <ArrowRight size={15} /></button></div></div></section>
   }
 
   if (!current) {
@@ -75,14 +110,35 @@ export function PracticeSession({ questions, topics, initialTopic, focusQuestion
       <button className="back-link" onClick={onExit}><ArrowLeft size={15} /> Scorecard</button>
       <div className="practice-intro"><div className="eyebrow">THE PRACTICE ROOM <span className="eyebrow-dot" /></div><h1>Practice with intention.</h1><p>Choose your focus, answer from memory, then learn from the scorecard.</p></div>
       <div className="practice-start-grid">
-        <div className="practice-setup panel"><span className="panel-kicker">BUILD A SET</span><h2>Choose your next rep.</h2><div className="setup-fields"><label className="field-label">Topic<select value={topic} onChange={(event) => setTopic(event.target.value)}><option>All topics</option>{topics.map((item) => <option key={item}>{item}</option>)}</select></label><label className="field-label">Difficulty<select value={level} onChange={(event) => setLevel(event.target.value)}><option>All levels</option><option>Junior</option><option>Mid</option><option>Senior</option></select></label></div><div className="set-summary"><span><BookIcon /></span><div><strong>{focusQuestionId ? 'One focused question' : 'Up to 10 questions'}</strong><small>One answer at a time, with feedback after each.</small></div><span className="summary-count">{progress.attempts} answered so far</span></div><button className="button button-primary begin-button" onClick={beginSession}><Sparkles size={16} /> Start this set <ArrowRight size={16} /></button></div>
-        <aside className="practice-aside"><div className="aside-icon"><Target size={19} /></div><span className="panel-kicker">YOUR CURRENT MARK</span><div className="aside-score">{progress.accuracy}<small>%</small></div><p>{progress.attempts ? `From ${progress.attempts} answers saved to your scorecard.` : 'Your first answer is the start of something measurable.'}</p><div className="aside-footer"><Clock3 size={14} /> Usually about 5 minutes</div></aside>
+        <div className="practice-setup panel">
+          <span className="panel-kicker">BUILD A SET</span>
+          <h2>Choose your next rep.</h2>
+          <div className="mode-choice" role="group" aria-label="Choose practice mode">
+            <button className={`mode-card ${mode === 'practice' ? 'mode-card-active' : ''}`} aria-pressed={mode === 'practice'} onClick={() => setMode('practice')}>
+              <span className="mode-icon"><Sparkles size={16} /></span><span className="mode-copy"><strong>Practice set</strong><small>Learn with feedback after each answer.</small></span><span className="mode-radio" />
+            </button>
+            <button className={`mode-card ${mode === 'mock' ? 'mode-card-active' : ''}`} aria-pressed={mode === 'mock'} onClick={() => setMode('mock')}>
+              <span className="mode-icon"><Clock3 size={16} /></span><span className="mode-copy"><strong>Timed mock</strong><small>One uninterrupted round against the clock.</small></span><span className="mode-radio" />
+            </button>
+          </div>
+          {mode === 'mock' && <fieldset className="duration-fieldset"><legend>ROUND LENGTH</legend><div className="duration-options">{[5, 10, 15].map((minutes) => <button key={minutes} type="button" className={`duration-option ${durationMinutes === minutes ? 'duration-option-active' : ''}`} aria-pressed={durationMinutes === minutes} onClick={() => setDurationMinutes(minutes)}>{minutes}<small>min</small></button>)}</div></fieldset>}
+          <div className="setup-fields"><label className="field-label">Topic<select value={topic} onChange={(event) => setTopic(event.target.value)}><option>All topics</option>{topics.map((item) => <option key={item}>{item}</option>)}</select></label><label className="field-label">Difficulty<select value={level} onChange={(event) => setLevel(event.target.value)}><option>All levels</option><option>Junior</option><option>Mid</option><option>Senior</option></select></label></div>
+          <div className="set-summary"><span><BookIcon /></span><div><strong>{focusQuestionId ? 'One focused question' : mode === 'mock' ? '10-question mock interview' : 'Up to 10 questions'}</strong><small>{mode === 'mock' ? 'The clock starts when you begin and stops when time runs out.' : 'One answer at a time, with feedback after each.'}</small></div><span className="summary-count">{mode === 'mock' ? `${durationMinutes} min` : `${progress.attempts} answered`}</span></div>
+          <button className="button button-primary begin-button" onClick={beginSession}>{mode === 'mock' ? <Clock3 size={16} /> : <Sparkles size={16} />}{mode === 'mock' ? 'Start timed mock' : 'Start this set'}<ArrowRight size={16} /></button>
+        </div>
+        <aside className="practice-aside"><div className="aside-icon"><Target size={19} /></div><span className="panel-kicker">YOUR CURRENT MARK</span><div className="aside-score">{progress.accuracy}<small>%</small></div><p>{progress.attempts ? `From ${progress.attempts} answers saved to your scorecard.` : 'Your first answer is the start of something measurable.'}</p><div className="aside-footer"><Clock3 size={14} /> {mode === 'mock' ? `${durationMinutes}-minute round` : 'Usually about 5 minutes'}</div></aside>
       </div>
     </section>
   }
 
   return <section className="page-content practice-page">
-    <div className="practice-topline"><button className="back-link" onClick={onExit}><ArrowLeft size={15} /> Leave practice</button><span className="practice-tag"><Sparkles size={13} /> {current.technology}</span></div>
+    <div className="practice-topline">
+      <button className="back-link" onClick={mode === 'mock' ? () => { setComplete(true); setTimeExpired(false) } : onExit}><ArrowLeft size={15} /> {mode === 'mock' ? 'End mock interview' : 'Leave practice'}</button>
+      <div className="practice-topline-meta">
+        {mode === 'mock' && <div className={`mock-clock ${secondsRemaining <= 60 ? 'mock-clock-warning' : ''}`} role="timer" aria-live="off" aria-label={`${Math.floor(secondsRemaining / 60)} minutes ${secondsRemaining % 60} seconds remaining`}><Clock3 size={14} /><span>{formatClock(secondsRemaining)}</span><small>remaining</small></div>}
+        <span className="practice-tag"><Sparkles size={13} /> {current.technology}</span>
+      </div>
+    </div>
     <div className="question-progress"><div><span>QUESTION {String(currentIndex + 1).padStart(2, '0')}</span><strong> / {String(queue.length).padStart(2, '0')}</strong></div><div className="progress-track"><span style={{ width: `${((currentIndex + 1) / queue.length) * 100}%` }} /></div><span className="level-badge">{current.level}</span></div>
     <article className="question-card"><span className="question-label">TAKE A MOMENT. SAY IT OUT LOUD.</span><h1>{current.question}</h1><div className="answer-list" role="group" aria-label="Choose your answer">{current.options.map((option) => {
       const isSelected = selected === option.key
@@ -96,6 +152,12 @@ export function PracticeSession({ questions, topics, initialTopic, focusQuestion
     </article>
     <div className="practice-footnote"><span><ShieldCheckIcon /></span>Answer feedback is yours alone, and every attempt updates your progress.</div>
   </section>
+}
+
+function formatClock(seconds: number) {
+  const minutes = Math.floor(seconds / 60).toString().padStart(2, '0')
+  const remainingSeconds = (seconds % 60).toString().padStart(2, '0')
+  return `${minutes}:${remainingSeconds}`
 }
 
 function BookIcon() {
