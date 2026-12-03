@@ -1,0 +1,125 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronRight, CircleHelp, Clock3, Command, LogOut, Menu, Search, ShieldCheck, Sparkles, Target, Trophy } from 'lucide-react'
+import { authClient } from '@/lib/auth-client'
+import type { publicQuestions } from '@/lib/questions'
+import { PracticeSession } from '@/components/practice-session'
+import { TopicAccuracyChart, WeeklyAccuracyChart } from '@/components/progress-charts'
+
+type Question = (typeof publicQuestions)[number]
+type Progress = {
+  attempts: number
+  correct: number
+  accuracy: number
+  weekly: { day: string; accuracy: number; attempts: number }[]
+  topics: { technology: string; accuracy: number; attempted: number }[]
+  lastQuestionId: number | null
+  recent: { questionId: number; technology: string; question: string; isCorrect: boolean; date: string }[]
+}
+type Section = 'overview' | 'practice' | 'library'
+
+const sections: { id: Section; label: string; icon: typeof Target }[] = [
+  { id: 'overview', label: 'Scorecard', icon: Target },
+  { id: 'practice', label: 'Practice room', icon: Sparkles },
+  { id: 'library', label: 'Question library', icon: BookOpen },
+]
+
+export function Dashboard({ displayName, questions, progress }: { displayName: string; questions: Question[]; progress: Progress }) {
+  const router = useRouter()
+  const [section, setSection] = useState<Section>('overview')
+  const [search, setSearch] = useState('')
+  const [topic, setTopic] = useState('All topics')
+  const [practiceTopic, setPracticeTopic] = useState('All topics')
+  const [practiceQuestionId, setPracticeQuestionId] = useState<number | undefined>()
+  const topics = useMemo(() => [...new Set(questions.map((question) => question.technology))].sort(), [questions])
+  const filteredQuestions = questions.filter((question) => {
+    const matchesTopic = topic === 'All topics' || question.technology === topic
+    return matchesTopic && question.question.toLowerCase().includes(search.toLowerCase())
+  })
+
+  async function signOut() {
+    await authClient.signOut()
+    router.replace('/sign-in')
+    router.refresh()
+  }
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <a className="brand" href="#scorecard" onClick={(event) => { event.preventDefault(); setSection('overview') }}>
+          <span className="brand-mark"><span /></span><span>Interview Atelier</span>
+        </a>
+        <div className="sidebar-label">YOUR WORKSPACE</div>
+        <nav className="side-nav" aria-label="Main navigation">
+          {sections.map(({ id, label, icon: Icon }) => (
+            <button key={id} className={`nav-item ${section === id ? 'nav-item-active' : ''}`} onClick={() => setSection(id)} aria-current={section === id ? 'page' : undefined}>
+              <Icon size={17} strokeWidth={1.8} /><span>{label}</span>{id === 'library' && <span className="nav-count">{questions.length}</span>}
+            </button>
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="sidebar-tip"><span className="tip-icon"><CircleHelp size={15} /></span><p><strong>Small reps, real recall.</strong><br />A few questions each day beats a cram session.</p></div>
+          <div className="sidebar-user"><span className="avatar">{displayName.slice(0, 1).toUpperCase()}</span><span className="user-copy"><strong>{displayName}</strong><small>Personal scorecard</small></span><button className="icon-button signout-button" onClick={signOut} aria-label="Sign out"><LogOut size={16} /></button></div>
+        </div>
+      </aside>
+
+      <main className="main-shell">
+        <header className="topbar">
+          <div className="mobile-brand"><span className="brand-mark"><span /></span><span>Interview Atelier</span></div>
+          <div className="breadcrumb"><span>Practice desk</span><ChevronRight size={13} /><strong>{sections.find((item) => item.id === section)?.label}</strong></div>
+          <div className="topbar-right"><span className="privacy-chip"><ShieldCheck size={14} /> Private scorecard</span><span className="topbar-date">{new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date())}</span><button className="icon-button mobile-signout" onClick={signOut} aria-label="Sign out"><LogOut size={16} /></button></div>
+        </header>
+
+        {section === 'overview' && <Overview displayName={displayName} progress={progress} questionCount={questions.length} topicCount={topics.length} onPractice={() => { setPracticeTopic('All topics'); setPracticeQuestionId(undefined); setSection('practice') }} onTopic={(value) => { setPracticeTopic(value); setPracticeQuestionId(undefined); setSection('practice') }} />}
+        {section === 'practice' && <PracticeSession questions={questions} topics={topics} initialTopic={practiceTopic} focusQuestionId={practiceQuestionId} progress={progress} onExit={() => setSection('overview')} />}
+        {section === 'library' && (
+          <section className="page-content library-page">
+            <div className="page-heading"><div><div className="eyebrow">THE QUESTION BANK <span className="eyebrow-dot" /></div><h1>Build your recall.</h1><p>Every prompt has a clear answer and a reason worth remembering.</p></div><button className="button button-primary" onClick={() => setSection('practice')}>Start a set <ArrowRight size={16} /></button></div>
+            <div className="library-toolbar"><label className="search-field"><Search size={17} /><span className="sr-only">Search questions</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search questions or concepts" /></label><label className="select-wrap"><span className="sr-only">Filter by topic</span><select value={topic} onChange={(event) => setTopic(event.target.value)}><option>All topics</option>{topics.map((item) => <option key={item}>{item}</option>)}</select></label><span className="result-count">{filteredQuestions.length} prompts</span></div>
+            <div className="library-list">{filteredQuestions.map((question, index) => <article className="library-row" key={question.id}><span className="library-index">{String(index + 1).padStart(2, '0')}</span><div className="library-question"><p>{question.question}</p><div className="library-tags"><span>{question.technology}</span><span>{question.level}</span></div></div><button className="row-practice" onClick={() => { setPracticeTopic(question.technology); setPracticeQuestionId(question.id); setSection('practice') }} aria-label={`Practice ${question.question}`}><ArrowRight size={17} /></button></article>)}</div>
+            {filteredQuestions.length === 0 && <div className="empty-state"><Search size={20} /><p>No questions match this search.</p><button className="text-button" onClick={() => { setSearch(''); setTopic('All topics') }}>Clear filters</button></div>}
+          </section>
+        )}
+      </main>
+    </div>
+  )
+}
+
+function Overview({ displayName, progress, questionCount, topicCount, onPractice, onTopic }: { displayName: string; progress: Progress; questionCount: number; topicCount: number; onPractice: () => void; onTopic: (topic: string) => void }) {
+  const weakest = progress.topics[0]
+  const scoreLabel = progress.attempts === 0 ? 'Ready when you are' : progress.accuracy >= 80 ? 'Strong recall' : progress.accuracy >= 55 ? 'Building momentum' : 'Room to sharpen'
+
+  return (
+    <section className="page-content overview-page">
+      <div className="page-heading overview-heading"><div><div className="eyebrow">YOUR INTERVIEW SCORECARD <span className="eyebrow-dot" /></div><h1>Good to see you, {displayName.split(' ')[0]}.</h1><p>Your next interview is earned one thoughtful answer at a time.</p></div><button className="button button-primary" onClick={onPractice}><Sparkles size={16} /> Begin practice <ArrowRight size={16} /></button></div>
+
+      <div className="score-band">
+        <div className="score-main"><div className="score-copy"><span className="score-label">OVERALL ACCURACY</span><div className="score-number">{progress.accuracy}<span>%</span></div><div className="score-status"><span className="status-dot" />{scoreLabel}</div><span className="score-caption">Across {progress.attempts} answered {progress.attempts === 1 ? 'question' : 'questions'}</span></div><div className="score-ring" style={{ '--score': `${progress.accuracy}%` } as React.CSSProperties}><div className="ring-inner"><Trophy size={22} /><span>{progress.accuracy}%</span><small>score</small></div></div></div>
+        <div className="score-note"><span className="note-kicker">THE NEXT REP</span><p>{weakest ? <>Put a little time into <strong>{weakest.technology}</strong> — it&apos;s your clearest opportunity to lift the score.</> : <>Pick a topic, take a first set, and your personal scorecard will start taking shape.</>}</p><button className="text-button" onClick={() => onTopic(weakest?.technology ?? 'All topics')}>{weakest ? 'Practice this topic' : 'Choose a topic'} <ArrowRight size={14} /></button></div>
+      </div>
+
+      <div className="metric-grid">
+        <Metric icon={<BookOpen size={16} />} label="Questions answered" value={progress.attempts.toString()} detail={`${questionCount} in your library`} />
+        <Metric icon={<Check size={16} />} label="Correct answers" value={progress.correct.toString()} detail={progress.attempts ? `${Math.round((progress.correct / progress.attempts) * 100)}% accuracy` : 'Your first point is waiting'} />
+        <Metric icon={<Target size={16} />} label="Topics practiced" value={progress.topics.length.toString()} detail={`From ${topicCount} topics in your library`} />
+        <Metric icon={<Clock3 size={16} />} label="Suggested daily set" value="10" detail="A focused 5-minute round" />
+      </div>
+
+      <div className="analytics-grid">
+        <section className="panel analytics-panel"><div className="panel-heading"><div><span className="panel-kicker">LAST 7 DAYS</span><h2>Accuracy over time</h2></div><span className="chart-unit">score / day</span></div><WeeklyAccuracyChart data={progress.weekly} /></section>
+        <section className="panel analytics-panel"><div className="panel-heading"><div><span className="panel-kicker">BY SUBJECT</span><h2>Where it stands</h2></div><span className="chart-unit">% correct</span></div><TopicAccuracyChart data={progress.topics} /></section>
+      </div>
+
+      <div className="bottom-grid">
+        <section className="panel recent-panel"><div className="panel-heading"><div><span className="panel-kicker">RECENT REPS</span><h2>Recent answers</h2></div><span className="recent-total">{progress.attempts} total</span></div>{progress.recent.length ? <div className="recent-list">{progress.recent.map((item, index) => <div className="recent-row" key={`${item.questionId}-${item.date}-${index}`}><span className={`answer-mark ${item.isCorrect ? 'answer-mark-correct' : 'answer-mark-missed'}`}>{item.isCorrect ? <Check size={13} /> : <ArrowDownRight size={13} />}</span><div className="recent-copy"><strong>{item.technology}</strong><span>{item.question}</span></div><time>{item.date}</time></div>)}</div> : <div className="recent-empty"><span className="empty-stamp"><Command size={19} /></span><div><strong>Your work shows up here.</strong><p>Finish a practice question to start your history.</p></div></div>}</section>
+        <section className="panel library-promo"><div className="promo-topline"><span className="panel-kicker">READY TO REHEARSE?</span><ArrowUpRight size={16} /></div><div className="promo-copy"><span className="promo-rule" /><h2>Practice the answer, not just the question.</h2><p>Choose a focused set, get immediate feedback, and keep the explanation that makes it stick.</p></div><button className="promo-link" onClick={onPractice}>Open practice room <ArrowRight size={15} /></button></section>
+      </div>
+    </section>
+  )
+}
+
+function Metric({ icon, label, value, detail }: { icon: React.ReactNode; label: string; value: string; detail: string }) {
+  return <div className="metric-card"><div className="metric-top"><span className="metric-icon">{icon}</span><span className="metric-label">{label}</span></div><div className="metric-value">{value}</div><div className="metric-detail">{detail}</div></div>
+}
