@@ -3,12 +3,23 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, CircleCheck, CircleX, Clock3, RotateCcw, Sparkles, Target } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { submitAnswer } from '@/app/actions/practice'
+import { saveMockInterview, submitAnswer } from '@/app/actions/practice'
 import type { publicQuestions } from '@/lib/questions'
 
 type Question = (typeof publicQuestions)[number]
 type Progress = { attempts: number; accuracy: number }
 type Grade = { isCorrect: boolean; correctAnswer: string; explanation: string }
+type MockHistoryInput = {
+  sessionKey: string
+  topic: string
+  level: string
+  plannedSeconds: number
+  elapsedSeconds: number
+  questionCount: number
+  answeredCount: number
+  correctCount: number
+  endedByTimeout: boolean
+}
 
 export function PracticeSession({ questions, topics, initialTopic, focusQuestionId, progress, onExit }: { questions: Question[]; topics: string[]; initialTopic: string; focusQuestionId?: number; progress: Progress; onExit: () => void }) {
   const router = useRouter()
@@ -26,24 +37,74 @@ export function PracticeSession({ questions, topics, initialTopic, focusQuestion
   const [complete, setComplete] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [historyStatus, setHistoryStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const [historyError, setHistoryError] = useState('')
   const startedAt = useRef(0)
   const deadlineAt = useRef(0)
+  const mockSessionKey = useRef<string | null>(null)
+  const mockStartedAt = useRef(0)
+  const mockSaveStarted = useRef(false)
+  const mockPayload = useRef<MockHistoryInput | null>(null)
+  const finishMockRef = useRef<(endedByTimeout: boolean) => void>(() => {})
   const current = queue[currentIndex]
+
+  async function persistMockHistory(payload: MockHistoryInput) {
+    if (mockSaveStarted.current) return
+    mockSaveStarted.current = true
+    setHistoryStatus('saving')
+    setHistoryError('')
+
+    try {
+      await saveMockInterview(payload)
+      setHistoryStatus('saved')
+      router.refresh()
+    } catch {
+      mockSaveStarted.current = false
+      setHistoryStatus('error')
+      setHistoryError('This round could not be saved. Retry to keep it in your history.')
+    }
+  }
+
+  function finishMockInterview(endedByTimeout: boolean) {
+    if (mode !== 'mock' || !mockSessionKey.current) {
+      setComplete(true)
+      return
+    }
+    if (mockSaveStarted.current) return
+
+    const plannedSeconds = durationMinutes * 60
+    const elapsedSeconds = endedByTimeout
+      ? plannedSeconds
+      : Math.min(plannedSeconds, Math.max(0, Math.floor((Date.now() - mockStartedAt.current) / 1000)))
+    const payload: MockHistoryInput = {
+      sessionKey: mockSessionKey.current,
+      topic,
+      level,
+      plannedSeconds,
+      elapsedSeconds,
+      questionCount: queue.length,
+      answeredCount: sessionResults.length,
+      correctCount: sessionResults.filter(Boolean).length,
+      endedByTimeout,
+    }
+
+    setTimeExpired(endedByTimeout)
+    setComplete(true)
+    mockPayload.current = payload
+    void persistMockHistory(payload)
+  }
+
+  finishMockRef.current = finishMockInterview
 
   useEffect(() => {
     if (mode !== 'mock' || queue.length === 0 || complete) return
     const intervalId = window.setInterval(() => {
-      setSecondsRemaining(Math.max(0, Math.ceil((deadlineAt.current - Date.now()) / 1000)))
+      const remaining = Math.max(0, Math.ceil((deadlineAt.current - Date.now()) / 1000))
+      setSecondsRemaining(remaining)
+      if (remaining === 0 && !isSubmitting) finishMockRef.current(true)
     }, 1000)
     return () => window.clearInterval(intervalId)
-  }, [mode, queue.length, complete])
-
-  useEffect(() => {
-    if (mode === 'mock' && queue.length > 0 && secondsRemaining === 0 && !complete && !isSubmitting) {
-      setTimeExpired(true)
-      setComplete(true)
-    }
-  }, [mode, queue.length, secondsRemaining, complete, isSubmitting])
+  }, [mode, queue.length, complete, isSubmitting])
 
   function beginSession() {
     const available = questions.filter((question) => (focusQuestionId ? question.id === focusQuestionId : topic === 'All topics' || question.technology === topic) && (level === 'All levels' || question.level === level))
@@ -63,14 +124,19 @@ export function PracticeSession({ questions, topics, initialTopic, focusQuestion
     setError('')
     setSecondsRemaining(mode === 'mock' ? durationMinutes * 60 : 0)
     deadlineAt.current = mode === 'mock' ? Date.now() + durationMinutes * 60 * 1000 : 0
+    mockSessionKey.current = mode === 'mock' ? crypto.randomUUID() : null
+    mockStartedAt.current = mode === 'mock' ? Date.now() : 0
+    mockSaveStarted.current = false
+    mockPayload.current = null
+    setHistoryStatus('idle')
+    setHistoryError('')
     startedAt.current = performance.now()
   }
 
   async function checkAnswer() {
     if (!current || !selected || isSubmitting) return
     if (mode === 'mock' && (secondsRemaining <= 0 || Date.now() >= deadlineAt.current)) {
-      setTimeExpired(true)
-      setComplete(true)
+      finishMockInterview(true)
       return
     }
     setIsSubmitting(true)
@@ -102,7 +168,7 @@ export function PracticeSession({ questions, topics, initialTopic, focusQuestion
     const correctCount = sessionResults.filter(Boolean).length
     const score = sessionResults.length ? Math.round((correctCount / sessionResults.length) * 100) : 0
     const elapsedSeconds = mode === 'mock' ? durationMinutes * 60 - secondsRemaining : 0
-    return <section className="page-content practice-page"><button className="back-link" onClick={onExit}><ArrowLeft size={15} /> Scorecard</button><div className="session-finish"><span className="finish-icon"><CircleCheck size={25} /></span><span className="eyebrow">{mode === 'mock' ? timeExpired ? 'CLOCK RAN OUT' : 'MOCK INTERVIEW COMPLETE' : 'SET COMPLETE'}</span><h1>{mode === 'mock' ? timeExpired ? 'Time is up.' : 'Interview complete.' : 'That’s a solid rep.'}</h1><p>{mode === 'mock' ? `You submitted ${sessionResults.length} ${sessionResults.length === 1 ? 'answer' : 'answers'} in ${formatClock(elapsedSeconds)}.` : `You answered ${sessionResults.length} ${sessionResults.length === 1 ? 'question' : 'questions'}.`}</p><div className="finish-score"><span>{score}<small>%</small></span><span className="finish-divider" /><span><strong>{correctCount} / {sessionResults.length}</strong><small>correct answers</small></span></div><div className="finish-actions"><button className="button button-primary" onClick={beginSession}><RotateCcw size={16} /> {mode === 'mock' ? 'Run it again' : 'Another set'}</button><button className="button button-secondary" onClick={onExit}>View my scorecard <ArrowRight size={15} /></button></div></div></section>
+    return <section className="page-content practice-page"><button className="back-link" onClick={onExit}><ArrowLeft size={15} /> Scorecard</button><div className="session-finish"><span className="finish-icon"><CircleCheck size={25} /></span><span className="eyebrow">{mode === 'mock' ? timeExpired ? 'CLOCK RAN OUT' : 'MOCK INTERVIEW COMPLETE' : 'SET COMPLETE'}</span><h1>{mode === 'mock' ? timeExpired ? 'Time is up.' : 'Interview complete.' : 'That’s a solid rep.'}</h1><p>{mode === 'mock' ? `You submitted ${sessionResults.length} ${sessionResults.length === 1 ? 'answer' : 'answers'} in ${formatClock(elapsedSeconds)}.` : `You answered ${sessionResults.length} ${sessionResults.length === 1 ? 'question' : 'questions'}.`}</p>{mode === 'mock' && historyStatus === 'saving' && <p className="history-save-note" role="status">Saving your round to history…</p>}{mode === 'mock' && historyStatus === 'saved' && <p className="history-save-note" role="status">Saved to your mock history.</p>}{mode === 'mock' && historyStatus === 'error' && <div className="history-save-error" role="alert"><span>{historyError}</span><button className="text-button" onClick={() => mockPayload.current && void persistMockHistory(mockPayload.current)}>Retry save</button></div>}<div className="finish-score"><span>{score}<small>%</small></span><span className="finish-divider" /><span><strong>{correctCount} / {sessionResults.length}</strong><small>correct answers</small></span></div><div className="finish-actions"><button className="button button-primary" onClick={beginSession}><RotateCcw size={16} /> {mode === 'mock' ? 'Run it again' : 'Another set'}</button><button className="button button-secondary" onClick={onExit} disabled={mode === 'mock' && historyStatus === 'saving'}>View my scorecard <ArrowRight size={15} /></button></div></div></section>
   }
 
   if (!current) {
@@ -133,7 +199,7 @@ export function PracticeSession({ questions, topics, initialTopic, focusQuestion
 
   return <section className="page-content practice-page">
     <div className="practice-topline">
-      <button className="back-link" onClick={mode === 'mock' ? () => { setComplete(true); setTimeExpired(false) } : onExit}><ArrowLeft size={15} /> {mode === 'mock' ? 'End mock interview' : 'Leave practice'}</button>
+      <button className="back-link" onClick={mode === 'mock' ? () => finishMockInterview(false) : onExit}><ArrowLeft size={15} /> {mode === 'mock' ? 'End mock interview' : 'Leave practice'}</button>
       <div className="practice-topline-meta">
         {mode === 'mock' && <div className={`mock-clock ${secondsRemaining <= 60 ? 'mock-clock-warning' : ''}`} role="timer" aria-live="off" aria-label={`${Math.floor(secondsRemaining / 60)} minutes ${secondsRemaining % 60} seconds remaining`}><Clock3 size={14} /><span>{formatClock(secondsRemaining)}</span><small>remaining</small></div>}
         <span className="practice-tag"><Sparkles size={13} /> {current.technology}</span>

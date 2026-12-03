@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { Dashboard } from '@/components/dashboard'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { questionAttempts } from '@/lib/db/schema'
+import { mockInterviews, questionAttempts } from '@/lib/db/schema'
 import { publicQuestions, questionBank } from '@/lib/questions'
 
 function makeWeeklyData(rows: { isCorrect: boolean; createdAt: Date }[]) {
@@ -31,12 +31,37 @@ export default async function HomePage() {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session?.user) redirect('/sign-in')
 
-  const rows = await db
-    .select({ questionId: questionAttempts.questionId, isCorrect: questionAttempts.isCorrect, createdAt: questionAttempts.createdAt })
-    .from(questionAttempts)
-    .where(eq(questionAttempts.userId, session.user.id))
-    .orderBy(desc(questionAttempts.createdAt))
-    .limit(500)
+  const [rows, mockHistoryRows] = await Promise.all([
+    db
+      .select({ questionId: questionAttempts.questionId, isCorrect: questionAttempts.isCorrect, createdAt: questionAttempts.createdAt })
+      .from(questionAttempts)
+      .where(eq(questionAttempts.userId, session.user.id))
+      .orderBy(desc(questionAttempts.createdAt))
+      .limit(500),
+    db
+      .select({
+        id: mockInterviews.id,
+        topic: mockInterviews.topic,
+        level: mockInterviews.level,
+        plannedSeconds: mockInterviews.plannedSeconds,
+        elapsedSeconds: mockInterviews.elapsedSeconds,
+        questionCount: mockInterviews.questionCount,
+        answeredCount: mockInterviews.answeredCount,
+        correctCount: mockInterviews.correctCount,
+        score: mockInterviews.score,
+        endedByTimeout: mockInterviews.endedByTimeout,
+        createdAt: mockInterviews.createdAt,
+      })
+      .from(mockInterviews)
+      .where(eq(mockInterviews.userId, session.user.id))
+      .orderBy(desc(mockInterviews.createdAt))
+      .limit(8),
+  ])
+
+  const mockHistory = mockHistoryRows.map((item) => ({
+    ...item,
+    date: new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(item.createdAt),
+  }))
 
   const topicMap = new Map<string, { attempted: number; correct: number }>()
   for (const row of rows) {
@@ -72,5 +97,5 @@ export default async function HomePage() {
     }),
   }
 
-  return <Dashboard displayName={session.user.name || session.user.email.split('@')[0]} questions={publicQuestions} progress={progress} />
+  return <Dashboard displayName={session.user.name || session.user.email.split('@')[0]} questions={publicQuestions} progress={progress} mockHistory={mockHistory} />
 }

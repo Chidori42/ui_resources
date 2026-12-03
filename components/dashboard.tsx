@@ -18,6 +18,19 @@ type Progress = {
   lastQuestionId: number | null
   recent: { questionId: number; technology: string; question: string; isCorrect: boolean; date: string }[]
 }
+type MockHistoryItem = {
+  id: number
+  topic: string
+  level: string
+  plannedSeconds: number
+  elapsedSeconds: number
+  questionCount: number
+  answeredCount: number
+  correctCount: number
+  score: number
+  endedByTimeout: boolean
+  date: string
+}
 type Section = 'overview' | 'practice' | 'library'
 
 const sections: { id: Section; label: string; icon: typeof Target }[] = [
@@ -26,7 +39,7 @@ const sections: { id: Section; label: string; icon: typeof Target }[] = [
   { id: 'library', label: 'Question library', icon: BookOpen },
 ]
 
-export function Dashboard({ displayName, questions, progress }: { displayName: string; questions: Question[]; progress: Progress }) {
+export function Dashboard({ displayName, questions, progress, mockHistory }: { displayName: string; questions: Question[]; progress: Progress; mockHistory: MockHistoryItem[] }) {
   const router = useRouter()
   const [section, setSection] = useState<Section>('overview')
   const [search, setSearch] = useState('')
@@ -72,7 +85,7 @@ export function Dashboard({ displayName, questions, progress }: { displayName: s
           <div className="topbar-right"><span className="privacy-chip"><ShieldCheck size={14} /> Private scorecard</span><span className="topbar-date">{new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date())}</span><button className="icon-button mobile-signout" onClick={signOut} aria-label="Sign out"><LogOut size={16} /></button></div>
         </header>
 
-        {section === 'overview' && <Overview displayName={displayName} progress={progress} questionCount={questions.length} topicCount={topics.length} onPractice={() => { setPracticeTopic('All topics'); setPracticeQuestionId(undefined); setSection('practice') }} onTopic={(value) => { setPracticeTopic(value); setPracticeQuestionId(undefined); setSection('practice') }} />}
+        {section === 'overview' && <Overview displayName={displayName} progress={progress} mockHistory={mockHistory} questionCount={questions.length} topicCount={topics.length} onPractice={() => { setPracticeTopic('All topics'); setPracticeQuestionId(undefined); setSection('practice') }} onTopic={(value) => { setPracticeTopic(value); setPracticeQuestionId(undefined); setSection('practice') }} />}
         {section === 'practice' && <PracticeSession questions={questions} topics={topics} initialTopic={practiceTopic} focusQuestionId={practiceQuestionId} progress={progress} onExit={() => setSection('overview')} />}
         {section === 'library' && (
           <section className="page-content library-page">
@@ -87,7 +100,7 @@ export function Dashboard({ displayName, questions, progress }: { displayName: s
   )
 }
 
-function Overview({ displayName, progress, questionCount, topicCount, onPractice, onTopic }: { displayName: string; progress: Progress; questionCount: number; topicCount: number; onPractice: () => void; onTopic: (topic: string) => void }) {
+function Overview({ displayName, progress, mockHistory, questionCount, topicCount, onPractice, onTopic }: { displayName: string; progress: Progress; mockHistory: MockHistoryItem[]; questionCount: number; topicCount: number; onPractice: () => void; onTopic: (topic: string) => void }) {
   const weakest = progress.topics[0]
   const scoreLabel = progress.attempts === 0 ? 'Ready when you are' : progress.accuracy >= 80 ? 'Strong recall' : progress.accuracy >= 55 ? 'Building momentum' : 'Room to sharpen'
 
@@ -116,8 +129,19 @@ function Overview({ displayName, progress, questionCount, topicCount, onPractice
         <section className="panel recent-panel"><div className="panel-heading"><div><span className="panel-kicker">RECENT REPS</span><h2>Recent answers</h2></div><span className="recent-total">{progress.attempts} total</span></div>{progress.recent.length ? <div className="recent-list">{progress.recent.map((item, index) => <div className="recent-row" key={`${item.questionId}-${item.date}-${index}`}><span className={`answer-mark ${item.isCorrect ? 'answer-mark-correct' : 'answer-mark-missed'}`}>{item.isCorrect ? <Check size={13} /> : <ArrowDownRight size={13} />}</span><div className="recent-copy"><strong>{item.technology}</strong><span>{item.question}</span></div><time>{item.date}</time></div>)}</div> : <div className="recent-empty"><span className="empty-stamp"><Command size={19} /></span><div><strong>Your work shows up here.</strong><p>Finish a practice question to start your history.</p></div></div>}</section>
         <section className="panel library-promo"><div className="promo-topline"><span className="panel-kicker">READY TO REHEARSE?</span><ArrowUpRight size={16} /></div><div className="promo-copy"><span className="promo-rule" /><h2>Practice the answer, not just the question.</h2><p>Choose a focused set, get immediate feedback, and keep the explanation that makes it stick.</p></div><button className="promo-link" onClick={onPractice}>Open practice room <ArrowRight size={15} /></button></section>
       </div>
+
+      <section className="panel mock-history-panel" aria-labelledby="mock-history-title">
+        <div className="panel-heading"><div><span className="panel-kicker">ROUND LOG</span><h2 id="mock-history-title">Timed mock history</h2></div><span className="recent-total">{mockHistory.length} {mockHistory.length === 1 ? 'round' : 'rounds'}</span></div>
+        {mockHistory.length ? <div className="mock-history-list" role="list">{mockHistory.map((item) => <div className="mock-history-row" role="listitem" key={item.id}><div className="mock-history-date"><strong>{item.date}</strong><small>{formatMockTime(item.elapsedSeconds)} elapsed</small></div><div className="mock-history-topic"><strong>{item.topic}</strong><small>{item.level} · {item.answeredCount}/{item.questionCount} answered</small></div><div className="mock-history-score"><strong>{item.score}%</strong><small>{item.correctCount} correct</small></div><span className={`mock-history-status ${item.endedByTimeout ? 'history-status-timeout' : ''}`}>{item.endedByTimeout ? 'Timed out' : 'Finished early'}</span></div>)}</div> : <div className="mock-history-empty"><span className="empty-stamp"><Clock3 size={18} /></span><div><strong>Your first mock goes here.</strong><p>Finish a timed round to keep its score, topic, and time here.</p></div></div>}
+      </section>
     </section>
   )
+}
+
+function formatMockTime(seconds: number) {
+  const minutes = Math.floor(seconds / 60)
+  const remainingSeconds = seconds % 60
+  return remainingSeconds ? `${minutes}m ${remainingSeconds}s` : `${minutes}m`
 }
 
 function Metric({ icon, label, value, detail }: { icon: React.ReactNode; label: string; value: string; detail: string }) {
