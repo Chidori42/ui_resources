@@ -55,11 +55,12 @@ export default async function HomePage() {
       .from(mockInterviews)
       .where(eq(mockInterviews.userId, session.user.id))
       .orderBy(desc(mockInterviews.createdAt))
-      .limit(8),
+      .limit(500),
   ])
 
   const mockHistory = mockHistoryRows.map((item) => ({
     ...item,
+    createdAt: item.createdAt.toISOString(),
     date: new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(item.createdAt),
   }))
 

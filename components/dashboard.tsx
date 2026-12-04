@@ -29,6 +29,7 @@ type MockHistoryItem = {
   correctCount: number
   score: number
   endedByTimeout: boolean
+  createdAt: string
   date: string
 }
 type Section = 'overview' | 'practice' | 'library'
@@ -101,6 +102,15 @@ export function Dashboard({ displayName, questions, progress, mockHistory }: { d
 }
 
 function Overview({ displayName, progress, mockHistory, questionCount, topicCount, onPractice, onTopic }: { displayName: string; progress: Progress; mockHistory: MockHistoryItem[]; questionCount: number; topicCount: number; onPractice: () => void; onTopic: (topic: string) => void }) {
+  const [mockRange, setMockRange] = useState('all')
+  const now = Date.now()
+  const rangeDays = mockRange === 'all' ? null : Number(mockRange)
+  const rangeStart = rangeDays === null ? null : now - rangeDays * 24 * 60 * 60 * 1000
+  const filteredMockHistory = rangeStart === null
+    ? mockHistory
+    : mockHistory.filter((item) => new Date(item.createdAt).getTime() >= rangeStart)
+  const chartMockHistory = filteredMockHistory.slice(0, 20)
+  const visibleMockHistory = filteredMockHistory.slice(0, 8)
   const weakest = progress.topics[0]
   const scoreLabel = progress.attempts === 0 ? 'Ready when you are' : progress.accuracy >= 80 ? 'Strong recall' : progress.accuracy >= 55 ? 'Building momentum' : 'Room to sharpen'
 
@@ -131,9 +141,13 @@ function Overview({ displayName, progress, mockHistory, questionCount, topicCoun
       </div>
 
       <section className="panel mock-history-panel" aria-labelledby="mock-history-title">
-        <div className="panel-heading"><div><span className="panel-kicker">ROUND LOG</span><h2 id="mock-history-title">Timed mock history</h2></div><span className="recent-total">{mockHistory.length} {mockHistory.length === 1 ? 'round' : 'rounds'}</span></div>
-        {mockHistory.length > 0 && <div className="mock-history-trend"><div className="mock-history-trend-copy"><span className="panel-kicker">SCORE MOVEMENT</span><h3>Compare scores over time</h3><p>Accuracy per answered response, oldest to newest.</p>{mockHistory.length === 1 && <small>Complete another mock to see your direction.</small>}</div><MockScoreTrendChart data={mockHistory} /></div>}
-        {mockHistory.length ? <div className="mock-history-list" role="list">{mockHistory.map((item) => <div className="mock-history-row" role="listitem" key={item.id}><div className="mock-history-date"><strong>{item.date}</strong><small>{formatMockTime(item.elapsedSeconds)} elapsed</small></div><div className="mock-history-topic"><strong>{item.topic}</strong><small>{item.level} · {item.answeredCount}/{item.questionCount} answered</small></div><div className="mock-history-score"><strong>{item.score}%</strong><small>{item.correctCount} correct</small></div><span className={`mock-history-status ${item.endedByTimeout ? 'history-status-timeout' : ''}`}>{item.endedByTimeout ? 'Timed out' : 'Finished early'}</span></div>)}</div> : <div className="mock-history-empty"><span className="empty-stamp"><Clock3 size={18} /></span><div><strong>Your first mock goes here.</strong><p>Finish a timed round to keep its score, topic, and time here.</p></div></div>}
+        <div className="panel-heading">
+          <div><span className="panel-kicker">ROUND LOG</span><h2 id="mock-history-title">Timed mock history</h2></div>
+          <div className="mock-history-controls"><label className="mock-range-control"><span className="sr-only">Filter mock history by date range</span><select value={mockRange} onChange={(event) => setMockRange(event.target.value)}><option value="all">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label><span className="recent-total">{filteredMockHistory.length} {filteredMockHistory.length === 1 ? 'round' : 'rounds'}</span></div>
+        </div>
+        {filteredMockHistory.length > 0 && <div className="mock-history-trend"><div className="mock-history-trend-copy"><span className="panel-kicker">SCORE MOVEMENT</span><h3>Compare scores over time</h3><p>Accuracy per answered response, oldest to newest. Showing the latest {Math.min(20, filteredMockHistory.length)} of {filteredMockHistory.length}.</p>{filteredMockHistory.length === 1 && <small>Complete another mock to see your direction.</small>}</div><MockScoreTrendChart data={chartMockHistory} /></div>}
+        {filteredMockHistory.length ? <div className="mock-history-list" role="list">{visibleMockHistory.map((item) => <div className="mock-history-row" role="listitem" key={item.id}><div className="mock-history-date"><strong>{item.date}</strong><small>{formatMockTime(item.elapsedSeconds)} elapsed</small></div><div className="mock-history-topic"><strong>{item.topic}</strong><small>{item.level} · {item.answeredCount}/{item.questionCount} answered</small></div><div className="mock-history-score"><strong>{item.score}%</strong><small>{item.correctCount} correct</small></div><span className={`mock-history-status ${item.endedByTimeout ? 'history-status-timeout' : ''}`}>{item.endedByTimeout ? 'Timed out' : 'Finished early'}</span></div>)}</div> : <div className="mock-history-empty"><span className="empty-stamp"><Clock3 size={18} /></span><div><strong>{mockHistory.length ? 'No rounds in this date range.' : 'Your first mock goes here.'}</strong><p>{mockHistory.length ? 'Try a wider range to see earlier scores.' : 'Finish a timed round to keep its score, topic, and time here.'}</p></div></div>}
+        {filteredMockHistory.length > visibleMockHistory.length && <p className="mock-history-more">Showing the latest {visibleMockHistory.length} of {filteredMockHistory.length} rounds.</p>}
       </section>
     </section>
   )
