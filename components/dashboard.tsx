@@ -6,7 +6,7 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronRight
 import { authClient } from '@/lib/auth-client'
 import type { publicQuestions } from '@/lib/questions'
 import { PracticeSession } from '@/components/practice-session'
-import { TopicAccuracyChart, WeeklyAccuracyChart } from '@/components/progress-charts'
+import { MockScoreTrendChart, TopicAccuracyChart, WeeklyAccuracyChart } from '@/components/progress-charts'
 
 type Question = (typeof publicQuestions)[number]
 type Progress = {
@@ -132,6 +132,7 @@ function Overview({ displayName, progress, mockHistory, questionCount, topicCoun
 
       <section className="panel mock-history-panel" aria-labelledby="mock-history-title">
         <div className="panel-heading"><div><span className="panel-kicker">ROUND LOG</span><h2 id="mock-history-title">Timed mock history</h2></div><span className="recent-total">{mockHistory.length} {mockHistory.length === 1 ? 'round' : 'rounds'}</span></div>
+        {mockHistory.length > 0 && <div className="mock-history-trend"><div className="mock-history-trend-copy"><span className="panel-kicker">SCORE MOVEMENT</span><h3>Compare scores over time</h3><p>Accuracy per answered response, oldest to newest.</p>{mockHistory.length === 1 && <small>Complete another mock to see your direction.</small>}</div><MockScoreTrendChart data={mockHistory} /></div>}
         {mockHistory.length ? <div className="mock-history-list" role="list">{mockHistory.map((item) => <div className="mock-history-row" role="listitem" key={item.id}><div className="mock-history-date"><strong>{item.date}</strong><small>{formatMockTime(item.elapsedSeconds)} elapsed</small></div><div className="mock-history-topic"><strong>{item.topic}</strong><small>{item.level} · {item.answeredCount}/{item.questionCount} answered</small></div><div className="mock-history-score"><strong>{item.score}%</strong><small>{item.correctCount} correct</small></div><span className={`mock-history-status ${item.endedByTimeout ? 'history-status-timeout' : ''}`}>{item.endedByTimeout ? 'Timed out' : 'Finished early'}</span></div>)}</div> : <div className="mock-history-empty"><span className="empty-stamp"><Clock3 size={18} /></span><div><strong>Your first mock goes here.</strong><p>Finish a timed round to keep its score, topic, and time here.</p></div></div>}
       </section>
     </section>

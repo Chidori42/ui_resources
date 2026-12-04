@@ -1,6 +1,6 @@
 'use client'
 
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 type WeeklyPoint = { day: string; accuracy: number; attempts: number }
 type TopicPoint = { technology: string; accuracy: number; attempted: number }
@@ -48,6 +48,35 @@ export function TopicAccuracyChart({ data }: { data: TopicPoint[] }) {
           </BarChart>
         </ResponsiveContainer>
       )}
+    </div>
+  )
+}
+
+type MockScorePoint = {
+  id: number
+  score: number
+  date: string
+  topic: string
+}
+
+export function MockScoreTrendChart({ data }: { data: MockScorePoint[] }) {
+  const chartData = [...data].reverse().map((session, index) => ({
+    round: String(index + 1).padStart(2, '0'),
+    score: session.score,
+  }))
+
+  return (
+    <div className="mock-score-chart-frame" role="img" aria-label="Accuracy for recent mock interviews from oldest round to newest">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={chartData} margin={{ top: 12, right: 12, left: -16, bottom: 2 }}>
+          <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 5" />
+          <XAxis dataKey="round" axisLine={false} tickLine={false} tick={{ fill: 'var(--muted)', fontSize: 10 }} tickFormatter={(value) => `#${value}`} dy={8} />
+          <YAxis domain={[0, 100]} ticks={[0, 50, 100]} axisLine={false} tickLine={false} tick={{ fill: 'var(--muted)', fontSize: 10 }} tickFormatter={(value) => `${value}%`} />
+          <Tooltip contentStyle={tooltipStyle} formatter={(value) => [`${Number(value)}%`, 'Accuracy']} labelFormatter={(value) => `Round ${value}`} />
+          <ReferenceLine y={80} stroke="var(--muted)" strokeDasharray="4 5" />
+          <Line type="monotone" dataKey="score" stroke="var(--teal)" strokeWidth={2.5} dot={{ r: 4, fill: 'var(--teal)', stroke: 'var(--surface)', strokeWidth: 2 }} activeDot={{ r: 6 }} />
+        </LineChart>
+      </ResponsiveContainer>
     </div>
   )
 }
