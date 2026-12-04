@@ -134,6 +134,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .mock-custom-range { display: flex; align-items: flex-end; gap: 11px; margin-top: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); }
 .mock-range-control input { height: 30px; min-width: 145px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); font-size: 9px; }
 .mock-custom-range p { margin: 0 0 7px; color: var(--muted); font-size: 9px; }
+.range-comparison { margin-top: 12px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--soft); }
+.range-comparison-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.range-comparison-heading h3 { margin: 4px 0 0; font-size: 12px; font-weight: 560; letter-spacing: -.025em; }
+.range-comparison-delta { padding: 4px 8px; border: 1px solid var(--line); border-radius: 20px; font-family: var(--font-geist-mono), monospace; font-size: 9px; white-space: nowrap; }
+.range-comparison-values { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px; margin-top: 12px; }
+.range-comparison-stat { display: grid; gap: 2px; }
+.range-comparison-stat > span { color: var(--muted); font-size: 9px; }
+.range-comparison-stat strong { font-family: var(--font-geist-mono), monospace; font-size: 20px; font-weight: 520; letter-spacing: -.05em; }
+.range-comparison-stat small { color: var(--muted); font-size: 8px; }
+.range-comparison-vs { color: var(--muted); font-family: var(--font-geist-mono), monospace; font-size: 8px; }
+.range-comparison-empty, .range-comparison-note { margin: 9px 0 0; color: var(--muted); font-size: 9px; line-height: 1.5; }
 .mock-score-delta { padding: 4px 7px; border: 1px solid var(--line); border-radius: 20px; font-family: var(--font-geist-mono), monospace; font-size: 8px; white-space: nowrap; }
 .score-delta-positive { color: var(--teal); }
 .score-delta-negative, .score-delta-neutral { color: var(--muted); }
@@ -410,6 +421,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .mock-custom-range .mock-range-control { flex: 1; min-width: 120px; }
   .mock-range-control input { width: 100%; min-width: 0; }
   .mock-custom-range p { width: 100%; margin: 0; }
+  .range-comparison { padding: 11px; }
+  .range-comparison-values { gap: 8px; }
+  .range-comparison-stat small { font-size: 7px; }
   .mock-history-trend { grid-template-columns: 1fr; gap: 4px; }
   .mock-score-chart-frame { height: 170px; }
   .mock-history-row { grid-template-columns: minmax(0, 1fr) auto; gap: 7px 10px; }
