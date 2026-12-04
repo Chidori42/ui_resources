@@ -128,8 +128,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .recent-empty strong { font-size: 10px; font-weight: 560; }
 .recent-empty p { margin: 3px 0 0; color: var(--muted); font-size: 9px; }
 .mock-history-panel { margin-top: 13px; padding: 17px 18px 10px; }
-.mock-history-controls { display: flex; align-items: center; gap: 10px; }
+.mock-history-controls { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.mock-range-control { display: grid; gap: 4px; color: var(--muted); font-size: 8px; }
 .mock-range-control select { height: 30px; min-width: 118px; padding: 0 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); font-size: 9px; }
+.mock-custom-range { display: flex; align-items: flex-end; gap: 11px; margin-top: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); }
+.mock-range-control input { height: 30px; min-width: 145px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); font-size: 9px; }
+.mock-custom-range p { margin: 0 0 7px; color: var(--muted); font-size: 9px; }
+.mock-score-delta { padding: 4px 7px; border: 1px solid var(--line); border-radius: 20px; font-family: var(--font-geist-mono), monospace; font-size: 8px; white-space: nowrap; }
+.score-delta-positive { color: var(--teal); }
+.score-delta-negative, .score-delta-neutral { color: var(--muted); }
+.mock-history-trend-copy .score-delta-positive { color: var(--teal); }
+.mock-history-trend-copy .score-delta-negative, .mock-history-trend-copy .score-delta-neutral { color: var(--muted); }
+.mock-custom-range { display: flex; align-items: flex-end; gap: 11px; margin-top: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); }
+.mock-range-control input { height: 30px; min-width: 145px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); font-size: 9px; }
+.mock-custom-range p { margin: 0 0 7px; color: var(--muted); font-size: 9px; }
 .mock-history-more { margin: 10px 0 0; color: var(--muted); font-size: 9px; text-align: right; }
 .mock-history-list { display: grid; margin-top: 10px; }
 .mock-history-trend { display: grid; grid-template-columns: minmax(190px, .68fr) minmax(0, 1.32fr); align-items: center; gap: 18px; margin-top: 12px; padding: 13px 0 15px; border-top: 1px solid var(--line); }
@@ -143,6 +155,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .mock-history-date strong, .mock-history-topic strong { overflow: hidden; color: var(--ink); font-size: 10px; font-weight: 560; text-overflow: ellipsis; white-space: nowrap; }
 .mock-history-date small, .mock-history-topic small, .mock-history-score small { color: var(--muted); font-size: 9px; }
 .mock-history-score strong { color: var(--teal); font-family: var(--font-geist-mono), monospace; font-size: 14px; font-weight: 550; }
+.mock-row-delta { font-family: var(--font-geist-mono), monospace; font-size: 8px; white-space: nowrap; }
 .mock-history-status { width: fit-content; padding: 4px 8px; border-radius: 20px; background: var(--wash); color: var(--teal); font-size: 8px; font-weight: 550; }
 .history-status-timeout { background: var(--soft); color: var(--muted); }
 .mock-history-empty { display: flex; align-items: center; gap: 12px; min-height: 88px; margin-top: 10px; border-top: 1px solid var(--line); }
@@ -390,6 +403,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .library-tags span { font-size: 7px; }
   .library-page .page-heading .button { min-height: 36px; }
   .mock-history-panel { padding: 15px; }
+  .mock-history-panel .panel-heading { align-items: flex-start; flex-direction: column; }
+  .mock-history-controls { width: 100%; justify-content: space-between; gap: 7px; }
+  .mock-score-delta { font-size: 7px; }
+  .mock-custom-range { flex-wrap: wrap; gap: 8px; }
+  .mock-custom-range .mock-range-control { flex: 1; min-width: 120px; }
+  .mock-range-control input { width: 100%; min-width: 0; }
+  .mock-custom-range p { width: 100%; margin: 0; }
   .mock-history-trend { grid-template-columns: 1fr; gap: 4px; }
   .mock-score-chart-frame { height: 170px; }
   .mock-history-row { grid-template-columns: minmax(0, 1fr) auto; gap: 7px 10px; }

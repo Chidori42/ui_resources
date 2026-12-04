@@ -103,14 +103,23 @@ export function Dashboard({ displayName, questions, progress, mockHistory }: { d
 
 function Overview({ displayName, progress, mockHistory, questionCount, topicCount, onPractice, onTopic }: { displayName: string; progress: Progress; mockHistory: MockHistoryItem[]; questionCount: number; topicCount: number; onPractice: () => void; onTopic: (topic: string) => void }) {
   const [mockRange, setMockRange] = useState('all')
-  const now = Date.now()
-  const rangeDays = mockRange === 'all' ? null : Number(mockRange)
-  const rangeStart = rangeDays === null ? null : now - rangeDays * 24 * 60 * 60 * 1000
-  const filteredMockHistory = rangeStart === null
-    ? mockHistory
-    : mockHistory.filter((item) => new Date(item.createdAt).getTime() >= rangeStart)
+  const [customFrom, setCustomFrom] = useState('')
+  const [customTo, setCustomTo] = useState('')
+  const customRangeInvalid = mockRange === 'custom' && Boolean(customFrom && customTo && customFrom > customTo)
+  const filteredMockHistory = mockHistory.filter((item) => {
+    const createdAt = new Date(item.createdAt).getTime()
+    if (mockRange === 'all') return true
+    if (mockRange === 'custom') {
+      if (!customFrom || !customTo || customRangeInvalid) return false
+      const start = new Date(`${customFrom}T00:00:00`).getTime()
+      const end = new Date(`${customTo}T23:59:59.999`).getTime()
+      return createdAt >= start && createdAt <= end
+    }
+    return createdAt >= Date.now() - Number(mockRange) * 24 * 60 * 60 * 1000
+  })
   const chartMockHistory = filteredMockHistory.slice(0, 20)
   const visibleMockHistory = filteredMockHistory.slice(0, 8)
+  const latestScoreDelta = filteredMockHistory.length > 1 ? filteredMockHistory[0].score - filteredMockHistory[1].score : null
   const weakest = progress.topics[0]
   const scoreLabel = progress.attempts === 0 ? 'Ready when you are' : progress.accuracy >= 80 ? 'Strong recall' : progress.accuracy >= 55 ? 'Building momentum' : 'Room to sharpen'
 
@@ -143,10 +152,19 @@ function Overview({ displayName, progress, mockHistory, questionCount, topicCoun
       <section className="panel mock-history-panel" aria-labelledby="mock-history-title">
         <div className="panel-heading">
           <div><span className="panel-kicker">ROUND LOG</span><h2 id="mock-history-title">Timed mock history</h2></div>
-          <div className="mock-history-controls"><label className="mock-range-control"><span className="sr-only">Filter mock history by date range</span><select value={mockRange} onChange={(event) => setMockRange(event.target.value)}><option value="all">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label><span className="recent-total">{filteredMockHistory.length} {filteredMockHistory.length === 1 ? 'round' : 'rounds'}</span></div>
+          <div className="mock-history-controls">
+            {latestScoreDelta !== null && <span className={`mock-score-delta ${latestScoreDelta > 0 ? 'score-delta-positive' : latestScoreDelta < 0 ? 'score-delta-negative' : 'score-delta-neutral'}`} aria-label={`${Math.abs(latestScoreDelta)} percentage points ${latestScoreDelta > 0 ? 'up' : latestScoreDelta < 0 ? 'down' : 'unchanged'} versus the previous round`}>{latestScoreDelta > 0 ? '+' : ''}{latestScoreDelta} pp vs previous</span>}
+            <label className="mock-range-control"><span className="sr-only">Filter mock history by date range</span><select value={mockRange} onChange={(event) => setMockRange(event.target.value)}><option value="all">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="custom">Custom range</option></select></label>
+            <span className="recent-total">{filteredMockHistory.length} {filteredMockHistory.length === 1 ? 'round' : 'rounds'}</span>
+          </div>
         </div>
-        {filteredMockHistory.length > 0 && <div className="mock-history-trend"><div className="mock-history-trend-copy"><span className="panel-kicker">SCORE MOVEMENT</span><h3>Compare scores over time</h3><p>Accuracy per answered response, oldest to newest. Showing the latest {Math.min(20, filteredMockHistory.length)} of {filteredMockHistory.length}.</p>{filteredMockHistory.length === 1 && <small>Complete another mock to see your direction.</small>}</div><MockScoreTrendChart data={chartMockHistory} /></div>}
-        {filteredMockHistory.length ? <div className="mock-history-list" role="list">{visibleMockHistory.map((item) => <div className="mock-history-row" role="listitem" key={item.id}><div className="mock-history-date"><strong>{item.date}</strong><small>{formatMockTime(item.elapsedSeconds)} elapsed</small></div><div className="mock-history-topic"><strong>{item.topic}</strong><small>{item.level} · {item.answeredCount}/{item.questionCount} answered</small></div><div className="mock-history-score"><strong>{item.score}%</strong><small>{item.correctCount} correct</small></div><span className={`mock-history-status ${item.endedByTimeout ? 'history-status-timeout' : ''}`}>{item.endedByTimeout ? 'Timed out' : 'Finished early'}</span></div>)}</div> : <div className="mock-history-empty"><span className="empty-stamp"><Clock3 size={18} /></span><div><strong>{mockHistory.length ? 'No rounds in this date range.' : 'Your first mock goes here.'}</strong><p>{mockHistory.length ? 'Try a wider range to see earlier scores.' : 'Finish a timed round to keep its score, topic, and time here.'}</p></div></div>}
+        {mockRange === 'custom' && <div className="mock-custom-range"><label className="mock-range-control">From<input id="mock-range-from" aria-label="Start date" type="date" value={customFrom} onChange={(event) => setCustomFrom(event.target.value)} /></label><label className="mock-range-control">To<input id="mock-range-to" aria-label="End date" type="date" value={customTo} onChange={(event) => setCustomTo(event.target.value)} /></label><p role={customRangeInvalid ? 'alert' : 'status'}>{customRangeInvalid ? 'End date must be on or after the start date.' : !customFrom || !customTo ? 'Choose both dates to filter rounds.' : `${filteredMockHistory.length} rounds in this range.`}</p></div>}
+        {filteredMockHistory.length > 0 && <div className="mock-history-trend"><div className="mock-history-trend-copy"><span className="panel-kicker">SCORE MOVEMENT</span><h3>Compare scores over time</h3><p>Accuracy per answered response, oldest to newest. Showing the latest {Math.min(20, filteredMockHistory.length)} of {filteredMockHistory.length}.</p>{latestScoreDelta !== null && <small className={latestScoreDelta > 0 ? 'score-delta-positive' : latestScoreDelta < 0 ? 'score-delta-negative' : 'score-delta-neutral'}>{latestScoreDelta > 0 ? '+' : ''}{latestScoreDelta} percentage points vs the previous round.</small>}{filteredMockHistory.length === 1 && <small>Complete another mock to see your direction.</small>}</div><MockScoreTrendChart data={chartMockHistory} /></div>}
+        {filteredMockHistory.length ? <div className="mock-history-list" role="list">{visibleMockHistory.map((item, index) => {
+          const previousRound = filteredMockHistory[index + 1]
+          const delta = previousRound ? item.score - previousRound.score : null
+          return <div className="mock-history-row" role="listitem" key={item.id}><div className="mock-history-date"><strong>{item.date}</strong><small>{formatMockTime(item.elapsedSeconds)} elapsed</small></div><div className="mock-history-topic"><strong>{item.topic}</strong><small>{item.level} · {item.answeredCount}/{item.questionCount} answered</small></div><div className="mock-history-score"><strong>{item.score}%</strong><small>{item.correctCount} correct</small>{delta !== null && <span className={`mock-row-delta ${delta > 0 ? 'score-delta-positive' : delta < 0 ? 'score-delta-negative' : 'score-delta-neutral'}`} aria-label={`${Math.abs(delta)} percentage points ${delta > 0 ? 'up' : delta < 0 ? 'down' : 'unchanged'} versus the preceding round`}>{delta > 0 ? '+' : ''}{delta} pp</span>}</div><span className={`mock-history-status ${item.endedByTimeout ? 'history-status-timeout' : ''}`}>{item.endedByTimeout ? 'Timed out' : 'Finished early'}</span></div>
+        })}</div> : <div className="mock-history-empty"><span className="empty-stamp"><Clock3 size={18} /></span><div><strong>{mockHistory.length ? customRangeInvalid ? 'Check the date order.' : mockRange === 'custom' && (!customFrom || !customTo) ? 'Choose both dates.' : 'No rounds in this date range.' : 'Your first mock goes here.'}</strong><p>{mockHistory.length ? customRangeInvalid ? 'The end date must be on or after the start date.' : mockRange === 'custom' && (!customFrom || !customTo) ? 'Set a start and end date to filter mock rounds.' : 'Try a wider range to see earlier scores.' : 'Finish a timed round to keep its score, topic, and time here.'}</p></div></div>}
         {filteredMockHistory.length > visibleMockHistory.length && <p className="mock-history-more">Showing the latest {visibleMockHistory.length} of {filteredMockHistory.length} rounds.</p>}
       </section>
     </section>
