@@ -107,6 +107,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .score-target-progress-heading strong { color: var(--ink); font-family: var(--font-geist-mono), monospace; font-size: 13px; font-weight: 550; }
 .score-target-track { height: 7px; overflow: hidden; margin-top: 8px; border-radius: 10px; background: var(--soft); }
 .score-target-track span { display: block; height: 100%; border-radius: inherit; background: var(--teal); transition: width .2s ease; }
+.score-target-milestone-block { margin-top: 9px; }
+.score-target-milestone-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.score-target-milestone-heading > span { color: var(--muted); font-family: var(--font-geist-mono), monospace; font-size: 7px; letter-spacing: .09em; }
+.score-target-milestone-heading small { color: var(--teal); font-size: 8px; }
+.score-target-milestones { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.score-target-milestone { display: inline-flex; align-items: center; gap: 3px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--muted); font-family: var(--font-geist-mono), monospace; font-size: 8px; }
+.score-target-milestone.milestone-reached { border-color: rgba(39,141,126,.22); background: var(--wash); color: var(--teal); }
+.score-target-milestone.milestone-goal { font-weight: 600; }
 .score-target-progress > p { margin: 5px 0 0; color: var(--muted); font-size: 8px; }
 .score-target-control { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 7px 10px; }
 .score-target-slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; color: var(--muted); font-size: 9px; }

@@ -204,6 +204,8 @@ function ScoreTargetPanel({ currentAccuracy, targetScore, attempts }: { currentA
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const progress = Math.min(100, Math.round((currentAccuracy / draftTarget) * 100))
   const pointsToTarget = Math.max(0, draftTarget - currentAccuracy)
+  const milestones = [...[60, 70, 80, 90].filter((milestone) => milestone < draftTarget), draftTarget]
+  const nextMilestone = milestones.find((milestone) => currentAccuracy < milestone)
 
   async function saveTarget() {
     if (draftTarget === savedTarget || saveState === 'saving') return
@@ -226,6 +228,7 @@ function ScoreTargetPanel({ currentAccuracy, targetScore, attempts }: { currentA
       <div className="score-target-progress">
         <div className="score-target-progress-heading"><span>{attempts === 0 ? 'Ready for your first round' : pointsToTarget === 0 ? 'Target reached' : `${pointsToTarget} points to your goal`}</span><strong>{currentAccuracy}%</strong></div>
         <div className="score-target-track" role="progressbar" aria-label={`Progress toward ${draftTarget}% score target`} aria-valuemin={0} aria-valuemax={draftTarget} aria-valuenow={Math.min(currentAccuracy, draftTarget)}><span style={{ width: `${progress}%` }} /></div>
+        <div className="score-target-milestone-block"><div className="score-target-milestone-heading"><span>MILESTONES</span><small>{nextMilestone ? `Next: ${nextMilestone}%` : 'All reached'}</small></div><div className="score-target-milestones" role="list">{milestones.map((milestone) => { const reached = currentAccuracy >= milestone; const isTarget = milestone === draftTarget; return <span className={`score-target-milestone ${reached ? 'milestone-reached' : ''} ${isTarget ? 'milestone-goal' : ''}`} role="listitem" aria-label={`${milestone}% ${isTarget ? 'target' : 'milestone'}, ${reached ? 'reached' : 'upcoming'}`} key={milestone}>{reached && <Check size={10} />}<span>{milestone}%{isTarget ? ' goal' : ''}</span></span> })}</div></div>
         <p>Current accuracy · goal {draftTarget}%</p>
       </div>
       <div className="score-target-control">
