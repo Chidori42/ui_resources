@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronRight, CircleHelp, Clock3, Command, LogOut, Menu, Search, ShieldCheck, Sparkles, Target, Trophy } from 'lucide-react'
 import { authClient } from '@/lib/auth-client'
+import { saveScoreTarget } from '@/app/actions/practice'
 import type { publicQuestions } from '@/lib/questions'
 import { PracticeSession } from '@/components/practice-session'
 import { MockScoreTrendChart, TopicAccuracyChart, WeeklyAccuracyChart } from '@/components/progress-charts'
@@ -40,7 +41,7 @@ const sections: { id: Section; label: string; icon: typeof Target }[] = [
   { id: 'library', label: 'Question library', icon: BookOpen },
 ]
 
-export function Dashboard({ displayName, questions, progress, mockHistory }: { displayName: string; questions: Question[]; progress: Progress; mockHistory: MockHistoryItem[] }) {
+export function Dashboard({ displayName, questions, progress, mockHistory, scoreTarget }: { displayName: string; questions: Question[]; progress: Progress; mockHistory: MockHistoryItem[]; scoreTarget: number }) {
   const router = useRouter()
   const [section, setSection] = useState<Section>('overview')
   const [search, setSearch] = useState('')
@@ -86,7 +87,7 @@ export function Dashboard({ displayName, questions, progress, mockHistory }: { d
           <div className="topbar-right"><span className="privacy-chip"><ShieldCheck size={14} /> Private scorecard</span><span className="topbar-date">{new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date())}</span><button className="icon-button mobile-signout" onClick={signOut} aria-label="Sign out"><LogOut size={16} /></button></div>
         </header>
 
-        {section === 'overview' && <Overview displayName={displayName} progress={progress} mockHistory={mockHistory} questionCount={questions.length} topicCount={topics.length} onPractice={() => { setPracticeTopic('All topics'); setPracticeQuestionId(undefined); setSection('practice') }} onTopic={(value) => { setPracticeTopic(value); setPracticeQuestionId(undefined); setSection('practice') }} />}
+        {section === 'overview' && <Overview displayName={displayName} progress={progress} mockHistory={mockHistory} scoreTarget={scoreTarget} questionCount={questions.length} topicCount={topics.length} onPractice={() => { setPracticeTopic('All topics'); setPracticeQuestionId(undefined); setSection('practice') }} onTopic={(value) => { setPracticeTopic(value); setPracticeQuestionId(undefined); setSection('practice') }} />}
         {section === 'practice' && <PracticeSession questions={questions} topics={topics} initialTopic={practiceTopic} focusQuestionId={practiceQuestionId} progress={progress} onExit={() => setSection('overview')} />}
         {section === 'library' && (
           <section className="page-content library-page">
@@ -101,7 +102,7 @@ export function Dashboard({ displayName, questions, progress, mockHistory }: { d
   )
 }
 
-function Overview({ displayName, progress, mockHistory, questionCount, topicCount, onPractice, onTopic }: { displayName: string; progress: Progress; mockHistory: MockHistoryItem[]; questionCount: number; topicCount: number; onPractice: () => void; onTopic: (topic: string) => void }) {
+function Overview({ displayName, progress, mockHistory, scoreTarget, questionCount, topicCount, onPractice, onTopic }: { displayName: string; progress: Progress; mockHistory: MockHistoryItem[]; scoreTarget: number; questionCount: number; topicCount: number; onPractice: () => void; onTopic: (topic: string) => void }) {
   const [mockRange, setMockRange] = useState('all')
   const [customFrom, setCustomFrom] = useState('')
   const [customTo, setCustomTo] = useState('')
@@ -157,6 +158,8 @@ function Overview({ displayName, progress, mockHistory, questionCount, topicCoun
         <Metric icon={<Clock3 size={16} />} label="Suggested daily set" value="10" detail="A focused 5-minute round" />
       </div>
 
+      <ScoreTargetPanel currentAccuracy={progress.accuracy} targetScore={scoreTarget} attempts={progress.attempts} />
+
       <div className="analytics-grid">
         <section className="panel analytics-panel"><div className="panel-heading"><div><span className="panel-kicker">LAST 7 DAYS</span><h2>Accuracy over time</h2></div><span className="chart-unit">score / day</span></div><WeeklyAccuracyChart data={progress.weekly} /></section>
         <section className="panel analytics-panel"><div className="panel-heading"><div><span className="panel-kicker">BY SUBJECT</span><h2>Where it stands</h2></div><span className="chart-unit">% correct</span></div><TopicAccuracyChart data={progress.topics} /></section>
@@ -190,6 +193,46 @@ function Overview({ displayName, progress, mockHistory, questionCount, topicCoun
         })}</div> : <div className="mock-history-empty"><span className="empty-stamp"><Clock3 size={18} /></span><div><strong>{mockHistory.length ? customRangeInvalid ? 'Check the date order.' : mockRange === 'custom' && (!customFrom || !customTo) ? 'Choose both dates.' : 'No rounds in this date range.' : 'Your first mock goes here.'}</strong><p>{mockHistory.length ? customRangeInvalid ? 'The end date must be on or after the start date.' : mockRange === 'custom' && (!customFrom || !customTo) ? 'Set a start and end date to filter mock rounds.' : 'Try a wider range to see earlier scores.' : 'Finish a timed round to keep its score, topic, and time here.'}</p></div></div>}
         {filteredMockHistory.length > visibleMockHistory.length && <p className="mock-history-more">Showing the latest {visibleMockHistory.length} of {filteredMockHistory.length} rounds.</p>}
       </section>
+    </section>
+  )
+}
+
+function ScoreTargetPanel({ currentAccuracy, targetScore, attempts }: { currentAccuracy: number; targetScore: number; attempts: number }) {
+  const router = useRouter()
+  const [draftTarget, setDraftTarget] = useState(targetScore)
+  const [savedTarget, setSavedTarget] = useState(targetScore)
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const progress = Math.min(100, Math.round((currentAccuracy / draftTarget) * 100))
+  const pointsToTarget = Math.max(0, draftTarget - currentAccuracy)
+
+  async function saveTarget() {
+    if (draftTarget === savedTarget || saveState === 'saving') return
+    setSaveState('saving')
+
+    try {
+      const result = await saveScoreTarget(draftTarget)
+      setSavedTarget(result.targetScore)
+      setDraftTarget(result.targetScore)
+      setSaveState('saved')
+      router.refresh()
+    } catch {
+      setSaveState('error')
+    }
+  }
+
+  return (
+    <section className="panel score-target-panel" aria-labelledby="score-target-heading">
+      <div className="score-target-intro"><span className="panel-kicker">YOUR PERSONAL BENCHMARK</span><h2 id="score-target-heading">Set a score target</h2><p>Choose a goal and see how close your current score is.</p></div>
+      <div className="score-target-progress">
+        <div className="score-target-progress-heading"><span>{attempts === 0 ? 'Ready for your first round' : pointsToTarget === 0 ? 'Target reached' : `${pointsToTarget} points to your goal`}</span><strong>{currentAccuracy}%</strong></div>
+        <div className="score-target-track" role="progressbar" aria-label={`Progress toward ${draftTarget}% score target`} aria-valuemin={0} aria-valuemax={draftTarget} aria-valuenow={Math.min(currentAccuracy, draftTarget)}><span style={{ width: `${progress}%` }} /></div>
+        <p>Current accuracy · goal {draftTarget}%</p>
+      </div>
+      <div className="score-target-control">
+        <label className="score-target-slider" htmlFor="score-target-range"><span>Target score</span><output htmlFor="score-target-range">{draftTarget}%</output><input id="score-target-range" type="range" min={50} max={100} step={5} value={draftTarget} onChange={(event) => { setDraftTarget(Number(event.target.value)); setSaveState('idle') }} /></label>
+        <button className="button button-secondary score-target-save" onClick={saveTarget} disabled={draftTarget === savedTarget || saveState === 'saving'}>{saveState === 'saving' ? 'Saving…' : 'Save target'}</button>
+        <p className="score-target-message" role="status">{saveState === 'saved' ? 'Target saved to your account.' : saveState === 'error' ? 'Could not save your target. Try again.' : draftTarget === savedTarget ? 'Saved to your personal scorecard.' : 'Save to keep this target for next time.'}</p>
+      </div>
     </section>
   )
 }

@@ -4,7 +4,7 @@ import { headers } from 'next/headers'
 import { eq } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { mockInterviews, questionAttempts } from '@/lib/db/schema'
+import { mockInterviews, questionAttempts, scoreTargets } from '@/lib/db/schema'
 import { questionBank } from '@/lib/questions'
 
 export async function submitAnswer(input: { questionId: number; selectedAnswer: string; responseMs: number }) {
@@ -92,4 +92,23 @@ export async function saveMockInterview(input: {
   }).onConflictDoNothing()
 
   return { saved: true }
+}
+
+export async function saveScoreTarget(targetScore: number) {
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (!session?.user) throw new Error('Unauthorized')
+  if (!Number.isInteger(targetScore) || targetScore < 50 || targetScore > 100 || targetScore % 5 !== 0) {
+    throw new Error('Invalid score target')
+  }
+
+  await db.insert(scoreTargets).values({
+    userId: session.user.id,
+    targetScore,
+    updatedAt: new Date(),
+  }).onConflictDoUpdate({
+    target: scoreTargets.userId,
+    set: { targetScore, updatedAt: new Date() },
+  })
+
+  return { targetScore }
 }

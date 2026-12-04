@@ -10,6 +10,12 @@ export const questionAttempts = pgTable('question_attempt', {
   createdAt: timestamp('createdAt').notNull().defaultNow(),
 })
 
+export const scoreTargets = pgTable('score_target', {
+  userId: text('userId').primaryKey(),
+  targetScore: integer('targetScore').notNull().default(80),
+  updatedAt: timestamp('updatedAt').notNull().defaultNow(),
+})
+
 export const mockInterviews = pgTable('mock_interview', {
   id: bigserial('id', { mode: 'number' }).primaryKey(),
   userId: text('userId').notNull(),
