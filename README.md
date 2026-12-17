@@ -30,7 +30,8 @@ There is nothing to install: this repository is a browsable directory of externa
 
 | If you need… | Start with… |
 | --- | --- |
-| React components you can adapt in your project | [HeroUI](https://heroui.com/en/docs/react/components/), [shadcn/ui](https://ui.shadcn.com/docs/components), [React Bits](https://reactbits.dev/), or [Vengeance UI](https://www.vengenceui.com/) |
+| React components you can adapt in your project | [HeroUI](https://heroui.com/en/docs/react/components/), [shadcn/ui](https://ui.shadcn.com/docs/components), [beUI](https://beui.dev/), or [Arc UI](https://uiarc.dev/) |
+| Dashboard and agent interfaces | [BoardUI](https://www.boardui.com/) |
 | Angular components | [Hell's Kitchen UI](https://hellskitchen-ui.org/docs/component/) |
 | Accessible, unstyled React primitives | [Radix UI](https://www.radix-ui.com/primitives) |
 | Website and design-system references | [Refero Styles](https://styles.refero.design/) or [Webzooo](https://webzooo.com/) |
@@ -42,16 +43,18 @@ There is nothing to install: this repository is a browsable directory of externa
 | Font pairing and typography references | [Fontpair](https://fontpair.co/), [Fontjoy](https://fontjoy.com/), or [Typewolf](https://www.typewolf.com/) |
 | Device mockups and product previews | [LS Graphics](https://www.ls.graphics/), [Mockuuups Studio](https://mockuuups.studio/), or [Previewed](https://previewed.app/) |
 | Design asset marketplaces | [UI8](https://ui8.net/) or [Craftwork](https://craftwork.design/) |
-| Explore community component collections | [21st.dev](https://21st.dev/), [OpenSource UI](https://opensourceui.in/), or [Uiverse](https://uiverse.io/) |
+| Explore component collections and interactive demos | [21st.dev](https://21st.dev/), [Bencho](https://bencho.dev/), [Kobra](https://kobra.systems/), or [Uiverse](https://uiverse.io/) |
 | Copy ready-made page sections | [shadcnblocks](https://www.shadcnblocks.com/), [blocks.so](https://blocks.so/), or [Spectrum UI](https://ui.spectrumhq.in/) |
 | AI interface components | [Beautiful UI](https://www.beautifului.dev/), [AICSS](https://www.aicss.dev/), or [Thinking Orbs](https://www.thinkingorbs.com/) |
-| Animated React components | [Motion Primitives](https://motion-primitives.com/), [React Bits](https://reactbits.dev/), or [Componentry](https://componentry.dev/) |
+| Animated React components | [beUI](https://beui.dev/), [Motion Primitives](https://motion-primitives.com/), [React Bits](https://reactbits.dev/), or [Componentry](https://componentry.dev/) |
+| Ready-made UI transitions | [Transitions.dev](https://transitions.dev/) |
+| WebGL liquid-glass effects for React | [Liquid Glass UI](https://liquidglass.onemorethink.dev/) |
 | JavaScript animation | [GSAP](https://gsap.com/), [Anime.js](https://animejs.com/), or [Motion](https://motion.dev/) |
 | Interactive animation assets | [Rive](https://rive.app/) or [LottieFiles](https://lottiefiles.com/) |
 | Smooth scrolling | [Lenis](https://lenis.dev/) |
 | SVG backgrounds and patterns | [Haikei](https://haikei.app/) or [fffuel](https://www.fffuel.co/) |
 | General-purpose charts | [Apache ECharts](https://echarts.apache.org/en/index.html) or [Chart.js](https://www.chartjs.org/) |
-| React charts | [Recharts](https://recharts.org/) or [Nivo](https://nivo.rocks/) |
+| React charts | [EvilCharts](https://evilcharts.com/), [Recharts](https://recharts.org/), or [Nivo](https://nivo.rocks/) |
 | Custom visualizations | [D3](https://d3js.org/) or [visx](https://visx.airbnb.tech/) |
 | Chart examples and themes | [ECharts examples](https://echarts.apache.org/examples) and its [theme builder](https://echarts.apache.org/en/theme-builder.html) |
 | UI icons | [Lucide](https://lucide.dev/), [Heroicons](https://heroicons.com/), or [Phosphor](https://phosphoricons.com/) |
@@ -66,6 +69,7 @@ Ready-made components and lower-level primitives for building application interf
 | [Hairline (Stage listing)](https://getstage.co/component-libraries/hairline) | Interactive isometric SVG illustrations for product interfaces, prototypes, and empty states. The listing describes React and plain JavaScript usage. | React, JavaScript, SVG |
 | [Hell's Kitchen UI](https://hellskitchen-ui.org/docs/component/) | Small, composable Angular components with built-in animation and editable CSS-token theming. The project currently describes itself as MIT-licensed. | Angular 19+, standalone components |
 | [HeroUI](https://heroui.com/en/docs/react/components/) | A broad React component set covering common controls, forms, navigation, overlays, and data display. | React |
+| [BoardUI](https://www.boardui.com/) | A React and Tailwind design system for dashboards and agent interfaces, with components, charts, and page templates. | React 19, Tailwind CSS v4; source-first CLI |
 | [Unlumen UI](https://ui.unlumen.com/) | Animated React components and primitives designed for shadcn-based projects, with source that can be adapted. | React, Tailwind CSS, shadcn/ui |
 | [OriginKit](https://www.originkit.dev/) | Animated components and templates with source delivery for several workflows, including React, Next.js, Vite, and Framer. | React, Next.js, Vite, Framer |
 | [React Bits](https://reactbits.dev/) | Copyable animated React components, text effects, backgrounds, and micro-interactions. Components are available in JavaScript or TypeScript with CSS or Tailwind styling. | React, CSS, Tailwind CSS |
@@ -87,6 +91,7 @@ Ready-made components and lower-level primitives for building application interf
 | [8bitcn](https://www.8bitcn.com/) | Retro-styled, pixel-inspired components distributed through a shadcn-compatible registry. | React, Tailwind CSS, shadcn/ui |
 | [Kokonut UI](https://kokonutui.com/) | Components, dashboard patterns, and larger page templates with animated treatments; the catalog includes free and Pro content. | React, Next.js, Tailwind CSS, Motion, shadcn CLI |
 | [Origin UI](https://originui.com/) | A large open-source collection of copy-and-paste React components for application interfaces. | React, Tailwind CSS |
+| [Kobra](https://kobra.systems/) | A Base UI component system with motion and interface sound; a small free set is available for personal use, with a larger paid collection. | React, Base UI, Tailwind CSS |
 
 ### Website blocks and page sections
 
@@ -104,12 +109,14 @@ Ready-made components and lower-level primitives for building application interf
 | [Fancy Components](https://www.fancycomponents.dev/) | Playful, copyable components and micro-interactions, including text effects, physics experiments, and image interactions. | React, TypeScript, Tailwind CSS, Motion |
 | [Amicro](https://amicro.vercel.app/) | A browsable collection of micro-interactions and transition components, with individual install commands. | React, Motion |
 | [Painterly (Stage listing)](https://getstage.co/component-libraries/painterly) | Artistic, canvas-based loading animations packaged as components. | React, Canvas |
-| [Bencho](https://bencho.dev/) | Live interactive components and UI blocks that can be explored, adjusted, and copied into a project. | React; review each component's dependencies |
+| [Bencho](https://bencho.dev/) | Live interactive components and UI blocks that can be explored, tuned in the browser, and copied into a project; free blocks are MIT licensed. | React; review each component's dependencies |
+| [beUI](https://beui.dev/) | Animated components for React, Next.js, and React Native, with source available through the shadcn CLI or native CLI. | React, Next.js, React Native, Tailwind CSS; MIT-licensed public components |
+| [Liquid Glass UI](https://liquidglass.onemorethink.dev/) | React components rendered with WebGL2 to refract and bend the page behind glass surfaces, with CSS fallback styling. | React 19, WebGL2, Tailwind CSS v4, UI SDK |
 | [Skiper UI](https://skiper-ui.com/) | Uncommon animated components and blocks, distributed through a shadcn-compatible registry; some items are premium. | React, Next.js, Tailwind CSS, Framer Motion, GSAP |
 | [Thinking Orbs](https://www.thinkingorbs.com/) | Animated status indicators for AI states such as working, searching, listening, and composing. | React, JavaScript, SwiftUI |
 | [ObsidianUI](https://www.obsidianui.dev/) | Animated and interactive components, blocks, and templates with editable source. | React, TypeScript, Tailwind CSS, Motion |
 | [Componentry](https://componentry.dev/) | A growing library of animated React components with editable code and CLI or MCP installation workflows. | React; shadcn CLI, MCP |
-| [Arc](https://uiarc.dev/) | React components and larger blocks with motion, keyboard behavior, reduced-motion support, and AI-readable docs. | React, TypeScript, CSS Modules; shadcn CLI, MCP |
+| [Arc UI](https://uiarc.dev/) | Animated React components and blocks for shadcn and Next.js, available through the shadcn CLI or MCP; free and Pro items are marked in the catalog. | React, TypeScript; shadcn CLI, MCP |
 
 ### AI interface components
 
@@ -230,6 +237,7 @@ Tools for animating interface elements and coordinating scroll, gesture, SVG, or
 | [Lenis](https://lenis.dev/) | A smooth-scrolling library designed to coordinate scroll behavior with page animations. | Scroll feel and scroll-synced experiences |
 | [Anime.js](https://animejs.com/) | A JavaScript animation engine with keyframes, easing, staggering, scroll observation, and SVG utilities. | Flexible DOM and SVG animation |
 | [Motion](https://motion.dev/) | An open-source animation library for React, JavaScript, and Vue, including layout, gesture, and scroll animations. | Motion built into interactive interfaces |
+| [Transitions.dev](https://transitions.dev/) | A library of ready-to-use UI transitions for elements such as modals, menus, panels, and notifications; some recipes are Pro. | CSS, React, TypeScript; copy, CLI, or agent skill |
 | [AutoAnimate](https://auto-animate.formkit.com/) | A small, zero-configuration utility that adds transitions when elements are added, removed, or moved. | Adding simple interface motion without building timelines |
 | [AOS (Animate On Scroll)](https://michalsnik.github.io/aos/) | A scroll-triggered animation library configured with HTML data attributes. | Applying simple reveal effects as content enters the viewport |
 
@@ -269,6 +277,7 @@ Use these tools to turn static screens into polished product previews, motion pi
 | --- | --- | --- |
 | [UI8](https://ui8.net/) | A design marketplace covering mockups, 3D assets, UI kits, templates, icons, illustrations, and fonts. | Browsing and licensing reusable visual assets across product design and presentations |
 | [Craftwork](https://craftwork.design/) | A marketplace for mockups, 3D models, illustrations, UI components, templates, fonts, and other design packs. | Finding coordinated asset packs from independent designers |
+| [HorizonX](https://horizonx.so/) | A subscription catalog of UI kits, components, shaders, mockups, textures, and other design assets, available as Figma files or code. | Paid membership; check current plan limits and each asset's terms |
 
 ### 3D and motion design
 
@@ -312,7 +321,7 @@ Use these tools to turn static screens into polished product previews, motion pi
 | [ApexCharts](https://apexcharts.com/) | An interactive JavaScript charting suite with chart types, maps, stock charts, and a chart editor. | Dashboards and interactive charts with companion visualization tools |
 | [Highcharts](https://www.highcharts.com/) | A broad charting library with integrations for JavaScript and several front-end frameworks. | Business and analytics charts; review the license for your use case |
 | [Bklit UI](https://bklit.com/) | Open-source chart components and utilities with a playground for adjusting chart styling and exporting code. | React, shadcn registry; charts and data visualization |
-| [Evil Charts](https://evilcharts.com/) | Animated, design-focused chart components offered with both Recharts and Apache ECharts implementations. | React, shadcn/ui, Recharts, Apache ECharts |
+| [EvilCharts](https://evilcharts.com/) | Open-source, animated React chart components styled for shadcn/ui, with Recharts and Apache ECharts implementations. | React, shadcn/ui, Recharts, Apache ECharts |
 | [Liveline](https://benji.org/liveline) | A real-time, animated line chart component with smooth interpolation and candlestick and multi-series modes. | React, Canvas |
 | [Victory](https://nearform.com/open-source/victory/) | Composable React components for charting and data visualization. | Advanced charts built from reusable React components |
 | [Observable Plot](https://observablehq.com/plot/) | A concise, declarative JavaScript API for exploratory data visualization, built by the D3 team. | Quickly composing analytical charts from marks, scales, and transforms |
