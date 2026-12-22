@@ -240,6 +240,7 @@ Tools for animating interface elements and coordinating scroll, gesture, SVG, or
 | [Transitions.dev](https://transitions.dev/) | A library of ready-to-use UI transitions for elements such as modals, menus, panels, and notifications; some recipes are Pro. | CSS, React, TypeScript; copy, CLI, or agent skill |
 | [AutoAnimate](https://auto-animate.formkit.com/) | A small, zero-configuration utility that adds transitions when elements are added, removed, or moved. | Adding simple interface motion without building timelines |
 | [AOS (Animate On Scroll)](https://michalsnik.github.io/aos/) | A scroll-triggered animation library configured with HTML data attributes. | Applying simple reveal effects as content enters the viewport |
+| [WebGPU storm clouds](https://github.com/anriku-ventures/webgpu-storm-clouds) | An MIT-licensed TypeScript library that draws clouds and lightning on a canvas. It hides the canvas when WebGPU is unavailable or the visitor prefers reduced motion. | Adding an animated storm over a static background image |
 
 ### Interactive and authored animation
 
